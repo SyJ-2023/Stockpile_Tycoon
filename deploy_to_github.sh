@@ -6,7 +6,7 @@
 
 # --- CONFIGURACIÓN ---
 # Reemplaza esto con la URL de tu repositorio de GitHub.
-GITHUB_URL="https://${GITHUB_USER}:${GITHUB_TOKEN}@github.com/SyJ-2023/Stockpile_Tycoon.git"
+GITHUB_URL="https://""${GITHUB_USER}":"${GITHUB_TOKEN}""@github.com/SyJ-2023/Stockpile_Tycoon.git"
 BRANCH_NAME="main"
 
 echo "--- Iniciando el proceso de despliegue a GitHub en la rama '$BRANCH_NAME' ---"
@@ -26,10 +26,10 @@ echo ""
 # 2. Conecta tu repositorio local con el de GitHub.
 echo "Paso 2: Verificando la conexión con el repositorio remoto..."
 if git remote | grep -q "origin"; then
-    git remote set-url origin $GITHUB_URL
-    echo "El remoto 'origin' ya existía, URL actualizada si fue necesario."
+    git remote set-url origin "$GITHUB_URL"
+    echo "El remoto 'origin' ya existía, URL actualizada."
 else
-    git remote add origin $GITHUB_URL
+    git remote add origin "$GITHUB_URL"
     echo "¡Conectado al repositorio remoto en GitHub!"
 fi
 echo ""
@@ -73,8 +73,7 @@ echo ""
 
 # 4. Pide un mensaje para el commit y crea el commit.
 echo "Paso 4: Creando un nuevo commit..."
-echo "Por favor, introduce un mensaje para este commit (o presiona Enter para usar uno por defecto):"
-read COMMIT_MESSAGE
+read -p "Por favor, introduce un mensaje para este commit (o presiona Enter para usar uno por defecto): " COMMIT_MESSAGE
 
 # Si el mensaje está vacío, usamos uno por defecto.
 if [ -z "$COMMIT_MESSAGE" ]; then
@@ -94,7 +93,8 @@ echo ""
 echo "Paso 5: Subiendo los cambios a la rama '$BRANCH_NAME' en GitHub..."
 git push -u origin $BRANCH_NAME
 if [ $? -ne 0 ]; then
-    echo "❌ Error al subir los cambios a GitHub. Revisa los mensajes de error anteriores."
+    echo "❌ Error de autenticación o de red al subir los cambios a GitHub."
+    echo "Por favor, verifica que tu GITHUB_USER y GITHUB_TOKEN son correctos y que el token tiene permisos de 'repo'."
     exit 1
 fi
 echo ""

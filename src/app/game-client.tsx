@@ -13,7 +13,7 @@ type GameStage = "menu" | "sector_selection" | "playing";
 
 export default function GameClient() {
   const [stage, setStage] = useState<GameStage>("menu");
-  const [gameKey, setGameKey] = useState(Date.now()); // Used to force re-mount GameProvider
+  const [gameKey, setGameKey] = useState(1); // Used to force re-mount GameProvider
   const { toast } = useToast();
   const { t } = useLanguage();
 
