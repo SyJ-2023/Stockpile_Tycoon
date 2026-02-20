@@ -73,10 +73,12 @@ const getInitialState = (): GameState => {
 
 
 export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [state, setState] = useState<GameState>(() => {
-    if (typeof window === 'undefined') {
-      return getInitialState();
-    }
+  const [state, setState] = useState<GameState>(getInitialState());
+  const [isLoaded, setIsLoaded] = useState(false);
+  const { toast } = useToast();
+  const { t } = useLanguage();
+
+  useEffect(() => {
     try {
       const savedGame = localStorage.getItem(SAVE_KEY);
       if (savedGame) {
@@ -92,7 +94,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         parsedState.isSectorMapOpen = false;
         parsedState.initialSector = parsedState.initialSector || getInitialSector();
         
-        // Ensure new state properties exist
         parsedState.sectorLevels = parsedState.sectorLevels || getInitialState().sectorLevels;
         parsedState.sectorExperience = parsedState.sectorExperience || getInitialState().sectorExperience;
         parsedState.prestigeUpgrades = parsedState.prestigeUpgrades || getInitialState().prestigeUpgrades;
@@ -100,18 +101,16 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
           parsedState.prestigeUpgrades.xpMultiplier = 0;
         }
 
-        return parsedState;
+        setState(parsedState);
       }
     } catch (error) {
       console.error("Failed to load saved game:", error);
       localStorage.removeItem(SAVE_KEY);
+    } finally {
+      setIsLoaded(true);
     }
-    return getInitialState();
-  });
+  }, []);
   
-  const { toast } = useToast();
-  const { t } = useLanguage();
-
   const calculateStats = useCallback((grid: (Asset | null)[], prestigePoints: number, marketEvent: NewsEvent | null, prestigeUpgrades: GameState['prestigeUpgrades'], unlockedSectors: SectorName[]) => {
     let baseDpc = 1;
     let baseDps = 0;
@@ -137,7 +136,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const globalUpgrade = PRESTIGE_UPGRADES.globalMultiplier;
     const globalMultiplier = globalUpgrade.effect(prestigeUpgrades.globalMultiplier);
     
-    // New: Add a global bonus for each unlocked sector after the first one.
     const unlockedSectorBonus = 1 + (unlockedSectors.length - 1) * 0.15;
 
 
@@ -153,11 +151,9 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return Math.floor(XP_PER_LEVEL_BASE * Math.pow(XP_PER_LEVEL_MULTIPLIER, level - 1) * difficultyMultiplier);
   }, [state.unlockedSectors.length]);
 
-  // Recalculate stats whenever dependencies change
   useEffect(() => {
     const { dpc, dps } = calculateStats(state.grid, state.prestigePoints, state.marketEvent, state.prestigeUpgrades, state.unlockedSectors);
     setState(prevState => {
-        // Prevent feedback loop if stats are already correct
         if (prevState.dpc === dpc && prevState.dps === dps) {
             return prevState;
         }
@@ -166,7 +162,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [state.grid, state.prestigePoints, state.marketEvent, state.prestigeUpgrades, state.unlockedSectors, calculateStats]);
 
 
-  // Main Game Loop (DPS and Events)
   useEffect(() => {
     const gameLoop = setInterval(() => {
       setState(prevState => ({
@@ -191,14 +186,14 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [state.dps, state.marketEvent]);
   
-  // Save game state to localStorage
   useEffect(() => {
+    if (!isLoaded) return;
     try {
       localStorage.setItem(SAVE_KEY, JSON.stringify(state));
     } catch (error) {
       console.error("Failed to save game:", error);
     }
-  }, [state]);
+  }, [state, isLoaded]);
 
 
   const handleClick = useCallback(() => {
@@ -283,7 +278,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     if (!sourceAsset) return;
 
-    // Case 1: Dropping on an empty tile (moving)
     if (!targetAsset) {
       const newGrid = [...grid];
       newGrid[targetIndex] = sourceAsset;
@@ -292,7 +286,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return;
     }
 
-    // Case 2: Dropping on another asset (merging)
     if (sourceAsset && targetAsset && sourceAsset.baseName === targetAsset.baseName && sourceAsset.level === targetAsset.level) {
       const assetDef = ASSET_DEFINITIONS[sourceAsset.baseName];
       if (assetDef && sourceAsset.level < assetDef.levels.length) {
@@ -324,7 +317,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
         toast({ title: t('maxLevelTitle'), description: t('maxLevelDescription'), variant: 'destructive' });
       }
     }
-    // If merge is not possible, do nothing (asset will snap back)
   }, [state, toast, t, addSectorXP]);
 
   const resetGame = useCallback((prestigePoints: number = 0, prestigeCost: number = INITIAL_PRESTIGE_COST) => {
@@ -361,7 +353,6 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem(SAVE_KEY);
     let initialState = getInitialState();
     
-    // Apply blessing if one was chosen
     if (blessing) {
         initialState = blessing.apply(initialState);
     }
@@ -382,7 +373,7 @@ export const GameProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const getCurrentSectorUnlockCost = useCallback(() => {
-    const unlockedCount = state.unlockedSectors.length - 1; // Subtract initial free sector
+    const unlockedCount = state.unlockedSectors.length - 1;
     return INITIAL_SECTOR_UNLOCK_COST * Math.pow(SECTOR_UNLOCK_COST_MULTIPLIER, unlockedCount);
   }, [state.unlockedSectors.length]);
 

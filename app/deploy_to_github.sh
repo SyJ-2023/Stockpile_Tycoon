@@ -1,5 +1,11 @@
 #!/bin/bash
 
+# --- Cargar variables de entorno desde .env ---
+if [ -f .env ]; then
+  echo "Cargando variables desde .env..."
+  export $(grep -v '^#' .env | xargs)
+fi
+
 # --- Script para Subir Cambios a GitHub ---
 # Este script añade todos los cambios actuales, crea un commit
 # y lo sube a la rama especificada en GitHub, preservando el historial.
