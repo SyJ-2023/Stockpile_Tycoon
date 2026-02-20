@@ -1,0 +1,21 @@
+.coin-sprite-wrapper {
+  display: inline-block;
+  image-rendering: pixelated;
+}
+
+.coin-sprite {
+  width: 100%;
+  height: 100%;
+  background-image: url('/images/coin-sprite.png');
+  background-size: 400% 100%; /* 4 frames horizontally */
+  animation: spin-sprite var(--animation-speed, 1s) steps(4) infinite;
+}
+
+@keyframes spin-sprite {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -400% 0;
+  }
+}
